@@ -11,4 +11,4 @@ export const ALLOWED_EMAIL = "nicolasmelendez2703@gmail.com";
 // Dirección del intermediario del escáner (Cloudflare Worker). Vacío = botón oculto.
 export const SCAN_URL = "";
 // Versión oficial.
-export const ENV = { suffix: "", ls: "cpod14625_", appName: "", label: "", version: "1.0.1" };
+export const ENV = { suffix: "", ls: "cpod14625_", appName: "", label: "", version: "1.0.3" };

@@ -713,7 +713,7 @@ $('#bXlsx').onclick=async()=>{
   try{
     await loadXLSX();
     const ws=XLSX.utils.aoa_to_sheet([HEAD,...rows()]);
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'CPOD ceod IHO');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([CAP_HEAD,...capRows()]),'Cuestionario codificado');
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'CPOD ceod IHO');capSheets(wb);
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     await downloads.save({filename:'CPOD Cuestionario IE 14625 '+today()+'.xlsx',data:new Blob([out])});
     lmsg('Excel descargado.',true);
@@ -1069,6 +1069,9 @@ function renderCapList(){
 const CAP_HEAD=['Fecha','TOMA','NOMBRES Y APELLIDOS','EDAD','sexo (0=F, 1=M)','GRADO Y SECCIÓN','COLEGIO',...CAP_ORDER.map(k=>'P'+CQ[k].n+' marcó'),...CAP_ORDER.map(k=>'P'+CQ[k].n+(CQ[k].ok?' (1=sabe, 2=no sabe)':' (1=sí, 2=no)')),'PUNTAJE (0-'+CAP_MAX+')','NIVEL'];
 function capRow(r){const S=capScores(r);const A=(r.raw&&r.raw.ans)||{};return[toDMY(r.fecha),r.toma,r.nombre,r.edad,r.sexo==='Femenino'?0:r.sexo==='Masculino'?1:'',r.grado||'',r.colegio||'',...CAP_ORDER.map(k=>A[k]||''),...CAP_ORDER.map(k=>{const v=capCode(k,(r.resp||{})[k]);return v==null?'':(v===1?1:2)}),S.con==null?'':S.con,S.nivel]}
 function capRows(){return allCapso().sort((a,b)=>(a.creado||0)-(b.creado||0)).map(capRow)}
+/* Excel: una hoja por toma (1.er y 2.do cuestionario), ordenada por edad y, dentro de cada edad, por nombre */
+const CAP_SHEET=['Cuest. 1 Diagnóstico','Cuest. 2 Post intervención'];
+function capSheets(wb){CAP_TOMAS.forEach((t,i)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([CAP_HEAD,...allCapso().filter(r=>r.toma===t).sort((x,y)=>((+x.edad||99)-(+y.edad||99))||String(x.nombre).localeCompare(String(y.nombre),'es')).map(capRow)]),CAP_SHEET[i]))}
 window.__capRefresh=()=>{renderList();if(!$('#vRes').classList.contains('hide'))renderRes()};
 
 /* ================= v2.1: estadística ================= */
@@ -1234,7 +1237,7 @@ $('#rXlsx').onclick=async()=>{const m=$('#rMsg');
     resModel.forEach(t=>{aoa.push([t.title]);if(t.note)aoa.push([t.note]);t.head.forEach(r=>aoa.push(r));t.rows.forEach(r=>{if(r.sec){aoa.push([r.sec]);return}aoa.push(r.map(v=>typeof v==='number'?Math.round(v*10000)/10000:(v==null?'':v)))});aoa.push([])});
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Resumen');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HEAD,...rows()]),'CPOD ceod IHO');
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([CAP_HEAD,...capRows()]),'Cuestionario codificado');
+    capSheets(wb);
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
     await downloads.save({filename:'Resumen IE 14625 '+today()+'.xlsx',data:new Blob([out])});m.className='msg ok';m.textContent='Excel del resumen descargado.';m.classList.remove('hide')}
   catch(e){if(e&&e.code==='declined')return;m.className='msg';m.textContent='No se pudo generar el Excel.';m.classList.remove('hide')}};
